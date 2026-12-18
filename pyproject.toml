@@ -1,0 +1,48 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "cvecat-mcp"
+dynamic = ["version"]
+description = "MCP server for cve.cat: is this vulnerability exploited, by whose account, and what should I do about it?"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+authors = [{ name = "cve.cat" }]
+keywords = ["mcp", "cve", "vulnerability", "kev", "epss", "security", "snyk"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Information Technology",
+    "Intended Audience :: System Administrators",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Topic :: Security",
+]
+dependencies = [
+    "mcp>=2.3,<3",
+    "httpx2>=2.10",
+]
+
+[project.urls]
+Homepage = "https://cve.cat/"
+Source = "https://github.com/cve-cat/cvecat-mcp"
+Issues = "https://github.com/cve-cat/cvecat-mcp/issues"
+Changelog = "https://github.com/cve-cat/cvecat-mcp/blob/main/CHANGELOG.md"
+
+[project.scripts]
+cvecat-mcp = "cvecat_mcp.__main__:main"
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.hatch.version]
+path = "src/cvecat_mcp/__init__.py"
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "README.md", "CHANGELOG.md", "LICENSE"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

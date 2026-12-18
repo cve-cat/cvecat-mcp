@@ -1,0 +1,73 @@
+name: signals
+
+# Dogfooding the Signals by cve.cat GitHub Action
+# (https://github.com/cve-cat/signals-action) in the project that shares its
+# matching rules.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "41 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dependencies:
+    # Fails when a dependency in uv.lock has a vulnerability exploited now.
+    # Needs Dependabot alerts turned on for the repository. Dependabot alerts
+    # are not available to pull requests from forks, so this runs on pushes,
+    # on the schedule and by hand.
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      vulnerability-alerts: read
+    steps:
+      - name: Dependabot alerts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --paginate "repos/$GITHUB_REPOSITORY/dependabot/alerts?state=open&per_page=100" > alerts.json
+      - uses: cve-cat/signals-action@01655ebf291ac72286de1bcc7193c64c7af608de # v1.0.1
+        with:
+          findings: alerts.json
+
+  agreement:
+    # cvecat-mcp and the Action must pick the same IDs from the same input
+    # and the same index. Two requests to cve.cat (signals and summaries).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - name: Install
+        run: python -m pip install .
+      - name: cvecat-mcp
+        id: mcp
+        run: |
+          python tests/agreement.py "$RUNNER_TEMP/cvecat-cache" \
+            tests/fixtures/agreement-ids.txt tests/fixtures/snyk-all-projects.json > mcp.txt
+          cat mcp.txt
+          echo "signals=$(sed -n 1p mcp.txt)" >> "$GITHUB_OUTPUT"
+          echo "ids=$(sed -n 2p mcp.txt)" >> "$GITHUB_OUTPUT"
+      - name: Signals by cve.cat, same index
+        id: action
+        uses: cve-cat/signals-action@01655ebf291ac72286de1bcc7193c64c7af608de # v1.0.1
+        with:
+          findings: |
+            tests/fixtures/agreement-ids.txt
+            tests/fixtures/snyk-all-projects.json
+          signals-file: ${{ steps.mcp.outputs.signals }}
+          mode: warn
+          on-unavailable: fail
+      - name: Compare
+        env:
+          MCP_IDS: ${{ steps.mcp.outputs.ids }}
+          ACTION_IDS: ${{ steps.action.outputs.ids }}
+        run: python tests/agreement.py --compare "$MCP_IDS" "$ACTION_IDS"

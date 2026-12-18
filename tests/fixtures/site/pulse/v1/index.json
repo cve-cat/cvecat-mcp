@@ -1,0 +1,27 @@
+{
+ "schema_version": 1,
+ "generated_at": "2026-12-18T11:37:00Z",
+ "metrics": [
+  {
+   "id": "exploited_30d",
+   "title": "Newly reported exploited",
+   "summary": "2 vulnerabilities were first reported exploited in the last 30 days.",
+   "json": "/pulse/v1/exploited_30d.json",
+   "csv": "/pulse/v1/exploited_30d.csv"
+  },
+  {
+   "id": "exploited_90d",
+   "title": "Newly reported exploited",
+   "summary": "Not served in the fixture.",
+   "json": "/pulse/v1/exploited_90d.json",
+   "csv": "/pulse/v1/exploited_90d.csv"
+  },
+  {
+   "id": "inflation",
+   "title": "CVSS inflation by CNA",
+   "summary": "Fixture metric.",
+   "json": "/pulse/v1/inflation.json",
+   "csv": "/pulse/v1/inflation.csv"
+  }
+ ]
+}

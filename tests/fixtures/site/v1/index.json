@@ -1,0 +1,87 @@
+{
+ "schema_version": 1,
+ "generated_at": "2026-12-18T11:37:00Z",
+ "summaries": [
+  {
+   "id": "CVE-2021-44228",
+   "bucket": "critical",
+   "headline": "Apache Log4j2 JNDI remote code execution, exploited widely",
+   "tldr": "Apache Log4j2 JNDI remote code execution, exploited widely.",
+   "kev": true,
+   "kev_added": "2021-12-10",
+   "exploited": true,
+   "exploited_by": [
+    "cisa_kev",
+    "cisa_ssvc",
+    "vulncheck_kev",
+    "honeypots"
+   ],
+   "risk": 99,
+   "risk_label": "Widespread",
+   "cvss": 10.0,
+   "epss": 0.9447,
+   "epss_date": "2026-12-17",
+   "published": "2024-01-02",
+   "reviewed_at": "2026-12-10T09:00:00Z",
+   "revision": 1,
+   "aliases": [
+    "GHSA-jfh8-c2jp-5v3q"
+   ],
+   "products": [
+    "Apache Software Foundation Apache Log4j2"
+   ],
+   "url": "https://cve.cat/CVE-2021-44228/",
+   "json": "https://cve.cat/v1/CVE-2021-44228.json"
+  },
+  {
+   "id": "CVE-2024-0002",
+   "bucket": "critical",
+   "headline": "Acme Widget Server authentication bypass",
+   "tldr": "An unauthenticated attacker can bypass login on Acme Widget Server. Upgrade to 4.2.",
+   "kev": false,
+   "kev_added": null,
+   "exploited": true,
+   "exploited_by": [
+    "eu_kev"
+   ],
+   "risk": 40,
+   "risk_label": "Confirmed",
+   "cvss": 7.5,
+   "epss": null,
+   "epss_date": "2026-12-17",
+   "published": "2024-01-02",
+   "reviewed_at": "2026-12-15T09:00:00Z",
+   "revision": 1,
+   "aliases": [],
+   "products": [
+    "Acme Corp Widget Server"
+   ],
+   "url": "https://cve.cat/CVE-2024-0002/",
+   "json": "https://cve.cat/v1/CVE-2024-0002.json"
+  },
+  {
+   "id": "GHSA-xgmw-vgg5-rr4v",
+   "bucket": "high",
+   "headline": "examplelib path traversal in archive extraction",
+   "tldr": "examplelib path traversal in archive extraction.",
+   "kev": false,
+   "kev_added": null,
+   "exploited": false,
+   "exploited_by": [],
+   "risk": null,
+   "risk_label": null,
+   "cvss": 7.5,
+   "epss": null,
+   "epss_date": "2026-12-17",
+   "published": "2024-01-02",
+   "reviewed_at": "2026-12-17T09:00:00Z",
+   "revision": 1,
+   "aliases": [],
+   "products": [
+    "examplelib"
+   ],
+   "url": "https://cve.cat/GHSA-xgmw-vgg5-rr4v/",
+   "json": "https://cve.cat/v1/GHSA-xgmw-vgg5-rr4v.json"
+  }
+ ]
+}

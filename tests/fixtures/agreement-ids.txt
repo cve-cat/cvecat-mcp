@@ -1,0 +1,14 @@
+IDs for the agreement check between cvecat-mcp and the Signals by cve.cat
+Action. Both read the same live index; the expected answer is whatever it
+says today, as long as the two agree.
+
+CVE-2021-44228
+CVE-2017-10271
+CVE-2023-4966
+CVE-2024-3400
+CVE-2026-120442
+CVE-2026-154143
+CVE-2026-142748
+cve-2024-0001
+GHSA-xgmw-vgg5-rr4v
+CVE-2020-0001

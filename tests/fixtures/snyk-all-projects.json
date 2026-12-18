@@ -1,0 +1,245 @@
+[
+ {
+  "ok": false,
+  "packageManager": "npm",
+  "projectName": "my-app",
+  "displayTargetFile": "package-lock.json",
+  "dependencyCount": 120,
+  "vulnerabilities": [
+   {
+    "id": "SNYK-JS-ACMEWIDGET-1000001",
+    "title": "Issue",
+    "severity": "high",
+    "packageName": "acme-widget",
+    "version": "1.2.3",
+    "moduleName": "acme-widget",
+    "from": [
+     "my-app@1.0.0",
+     "acme-widget@1.2.3"
+    ],
+    "upgradePath": [
+     false,
+     "acme-widget@1.4.0"
+    ],
+    "isUpgradable": true,
+    "isPatchable": false,
+    "fixedIn": [
+     "1.4.0"
+    ],
+    "identifiers": {
+     "CVE": [
+      "CVE-2024-0001"
+     ],
+     "CWE": [
+      "CWE-20"
+     ],
+     "GHSA": []
+    },
+    "description": "Unlike CVE-2024-0002, this one is real."
+   },
+   {
+    "id": "SNYK-JS-ACMEWIDGET-1000001",
+    "title": "Issue",
+    "severity": "high",
+    "packageName": "acme-widget",
+    "version": "1.2.3",
+    "moduleName": "acme-widget",
+    "from": [
+     "my-app@1.0.0",
+     "other@2.0.0",
+     "acme-widget@1.2.3"
+    ],
+    "upgradePath": [
+     false,
+     "other@2.1.0",
+     "acme-widget@1.4.0"
+    ],
+    "isUpgradable": true,
+    "isPatchable": false,
+    "fixedIn": [
+     "1.4.0"
+    ],
+    "identifiers": {
+     "CVE": [
+      "CVE-2024-0001"
+     ],
+     "CWE": [
+      "CWE-20"
+     ],
+     "GHSA": []
+    },
+    "description": ""
+   },
+   {
+    "id": "SNYK-JS-QUIETLIB-1000002",
+    "title": "Issue",
+    "severity": "medium",
+    "packageName": "quietlib",
+    "version": "0.9.0",
+    "moduleName": "quietlib",
+    "from": [
+     "my-app@1.0.0",
+     "quietlib@0.9.0"
+    ],
+    "upgradePath": [],
+    "isUpgradable": false,
+    "isPatchable": false,
+    "fixedIn": [],
+    "identifiers": {
+     "CVE": [
+      "CVE-2024-0009"
+     ],
+     "CWE": [
+      "CWE-20"
+     ],
+     "GHSA": []
+    },
+    "description": ""
+   },
+   {
+    "id": "SNYK-JS-LOGLIB-1000003",
+    "title": "Issue",
+    "severity": "critical",
+    "packageName": "loglib",
+    "version": "2.14.0",
+    "moduleName": "loglib",
+    "from": [
+     "my-app@1.0.0",
+     "loglib@2.14.0"
+    ],
+    "upgradePath": [
+     false,
+     "loglib@2.17.1"
+    ],
+    "isUpgradable": true,
+    "isPatchable": false,
+    "fixedIn": [
+     "2.17.1"
+    ],
+    "identifiers": {
+     "CVE": [],
+     "CWE": [
+      "CWE-20"
+     ],
+     "GHSA": [
+      "GHSA-JFH8-C2JP-5V3Q"
+     ]
+    },
+    "description": ""
+   },
+   {
+    "id": "snyk:lic:npm:somepkg:GPL-3.0",
+    "title": "Issue",
+    "severity": "medium",
+    "packageName": "somepkg",
+    "version": "1.0.0",
+    "moduleName": "somepkg",
+    "from": [
+     "my-app@1.0.0",
+     "somepkg@1.0.0"
+    ],
+    "upgradePath": [],
+    "isUpgradable": false,
+    "isPatchable": false,
+    "fixedIn": [],
+    "identifiers": {
+     "CVE": [],
+     "CWE": [
+      "CWE-20"
+     ],
+     "GHSA": []
+    },
+    "description": ""
+   },
+   {
+    "id": "SNYK-JS-REPORTEDLIB-1000004",
+    "title": "Issue",
+    "severity": "low",
+    "packageName": "reportedlib",
+    "version": "3.0.0",
+    "moduleName": "reportedlib",
+    "from": [
+     "my-app@1.0.0",
+     "reportedlib@3.0.0"
+    ],
+    "upgradePath": [],
+    "isUpgradable": false,
+    "isPatchable": false,
+    "fixedIn": [],
+    "identifiers": {
+     "CVE": [
+      "cve-2024-0003"
+     ],
+     "CWE": [
+      "CWE-20"
+     ],
+     "GHSA": []
+    },
+    "description": ""
+   }
+  ]
+ },
+ {
+  "ok": false,
+  "packageManager": "pip",
+  "projectName": "my-service",
+  "displayTargetFile": "requirements.txt",
+  "dependencyCount": 40,
+  "vulnerabilities": [
+   {
+    "id": "SNYK-PYTHON-EXAMPLELIB-2000001",
+    "title": "Issue",
+    "severity": "high",
+    "packageName": "examplelib",
+    "version": "0.5.0",
+    "moduleName": "examplelib",
+    "from": [
+     "my-app@1.0.0",
+     "examplelib@0.5.0"
+    ],
+    "upgradePath": [],
+    "isUpgradable": false,
+    "isPatchable": false,
+    "fixedIn": [
+     "0.6.0"
+    ],
+    "identifiers": {
+     "CVE": [],
+     "CWE": [
+      "CWE-20"
+     ],
+     "GHSA": [
+      "GHSA-xgmw-vgg5-rr4v"
+     ]
+    },
+    "description": ""
+   },
+   {
+    "id": "SNYK-PYTHON-KEVONLY-2000002",
+    "title": "Issue",
+    "severity": "medium",
+    "packageName": "kevonly",
+    "version": "1.0",
+    "moduleName": "kevonly",
+    "from": [
+     "my-app@1.0.0",
+     "kevonly@1.0"
+    ],
+    "upgradePath": [],
+    "isUpgradable": false,
+    "isPatchable": false,
+    "fixedIn": [],
+    "identifiers": {
+     "CVE": [
+      "CVE-2024-0004"
+     ],
+     "CWE": [
+      "CWE-20"
+     ],
+     "GHSA": []
+    },
+    "description": ""
+   }
+  ]
+ }
+]

@@ -1,0 +1,39 @@
+{
+ "schema_version": 1,
+ "vendor": "Acme Corp",
+ "slug": "acme",
+ "same_as": null,
+ "updated": "2026-12-17T14:37:30Z",
+ "records": 120,
+ "exploited": 3,
+ "feed": "https://cve.cat/feeds/vendors/acme.xml",
+ "entries": [
+  {
+   "kind": "change",
+   "at": "2026-12-17T14:37:30Z",
+   "id": "CVE-2024-0001",
+   "title": "[cve.cat change] CVE-2024-0001: risk label Active",
+   "changes": [
+    {
+     "id": "CVE-2024-0001",
+     "kind": "tier",
+     "from": "Confirmed",
+     "to": "Active"
+    }
+   ]
+  },
+  {
+   "kind": "summary",
+   "at": "2026-12-15T09:00:00Z",
+   "id": "CVE-2024-0002",
+   "title": "[cve.cat Critical] Acme Widget Server authentication bypass",
+   "rating": "critical"
+  },
+  {
+   "kind": "record",
+   "at": "2026-12-14T08:00:00Z",
+   "id": "CVE-2026-0100",
+   "title": "[cve.cat record] CVE-2026-0100: Acme Widget XSS"
+  }
+ ]
+}

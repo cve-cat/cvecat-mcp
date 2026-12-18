@@ -1,0 +1,15 @@
+# Ramp-up notes for agents: local only, never published.
+docs-local/
+
+# Local caches and build output
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+dist/
+build/
+*.egg-info/
+node_modules/
+.cache/

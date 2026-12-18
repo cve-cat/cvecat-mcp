@@ -1,0 +1,75 @@
+{
+ "schema_version": 1,
+ "generated_at": "2026-12-18T11:37:00Z",
+ "min_risk": 10,
+ "signals": [
+  {
+   "id": "CVE-2021-44228",
+   "risk": 99,
+   "label": "Widespread",
+   "epss": 0.9447,
+   "rating": "critical",
+   "kev_added": "2021-12-10",
+   "exploited_by": [
+    "cisa_kev",
+    "cisa_ssvc",
+    "vulncheck_kev",
+    "honeypots"
+   ],
+   "ransomware": true
+  },
+  {
+   "id": "CVE-2024-0001",
+   "risk": 71,
+   "label": "Active",
+   "epss": 0.2113,
+   "rating": null,
+   "exploited_by": [
+    "vulncheck_kev",
+    "honeypots"
+   ]
+  },
+  {
+   "id": "CVE-2024-0002",
+   "risk": 40,
+   "label": "Confirmed",
+   "epss": 0.0098,
+   "rating": "critical",
+   "exploited_by": [
+    "eu_kev"
+   ]
+  },
+  {
+   "id": "CVE-2024-0003",
+   "risk": 22,
+   "label": "Reported",
+   "epss": 0.0312,
+   "rating": null,
+   "exploited_by": [
+    "vulncheck_kev"
+   ]
+  },
+  {
+   "id": "CVE-2024-0004",
+   "risk": 35,
+   "label": null,
+   "epss": 0.0151,
+   "rating": null,
+   "kev_added": "2024-03-01"
+  },
+  {
+   "id": "CVE-2024-0005",
+   "risk": 15,
+   "label": null,
+   "epss": 0.1502,
+   "rating": null
+  },
+  {
+   "id": "GHSA-xgmw-vgg5-rr4v",
+   "risk": null,
+   "label": null,
+   "epss": null,
+   "rating": "high"
+  }
+ ]
+}

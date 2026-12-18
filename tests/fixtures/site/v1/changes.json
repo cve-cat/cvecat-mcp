@@ -1,0 +1,47 @@
+{
+ "schema_version": 1,
+ "generated_at": "2026-12-18T11:37:00Z",
+ "since": "2026-11-18",
+ "tracking_since": "2026-12-16",
+ "rules": {
+  "epss_points": 10,
+  "risk_rise_percent": 40,
+  "risk_min": 10,
+  "rollup_min": 50
+ },
+ "changes": [
+  {
+   "id": "CVE-2024-0001",
+   "kind": "tier",
+   "from": "Confirmed",
+   "to": "Active",
+   "at": "2026-12-17T14:37:30Z",
+   "rating": null
+  },
+  {
+   "id": "CVE-2024-0004",
+   "kind": "kev",
+   "from": null,
+   "to": "2024-03-01",
+   "at": "2026-12-16T14:37:30Z",
+   "rating": null
+  },
+  {
+   "id": "CVE-2024-0005",
+   "kind": "epss",
+   "from": 0.0402,
+   "to": 0.1502,
+   "at": "2026-12-09T13:38:26Z",
+   "rating": null,
+   "epss_day": "2026-12-09"
+  },
+  {
+   "id": "CVE-2024-0002",
+   "kind": "risk",
+   "from": 20,
+   "to": 40,
+   "at": "2026-11-28T13:38:26Z",
+   "rating": "critical"
+  }
+ ]
+}

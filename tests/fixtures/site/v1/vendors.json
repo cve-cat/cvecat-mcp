@@ -1,0 +1,41 @@
+{
+ "schema_version": 1,
+ "generated_at": "2026-12-18T11:37:00Z",
+ "min_records": 5,
+ "vendors": [
+  {
+   "slug": "apache",
+   "name": "Apache Software Foundation",
+   "records": 3000,
+   "exploited": 40,
+   "kev": 30,
+   "same_as": null,
+   "push_topic": "vendor-apache"
+  },
+  {
+   "slug": "acme",
+   "name": "Acme Corp",
+   "records": 120,
+   "exploited": 3,
+   "kev": 1,
+   "same_as": null,
+   "push_topic": "vendor-acme"
+  },
+  {
+   "slug": "acme-corporation",
+   "name": "Acme Corporation",
+   "records": 12,
+   "exploited": 0,
+   "kev": 0,
+   "same_as": "acme"
+  },
+  {
+   "slug": "acmesoft",
+   "name": "AcmeSoft",
+   "records": 7,
+   "exploited": 0,
+   "kev": 0,
+   "same_as": null
+  }
+ ]
+}
