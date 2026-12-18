@@ -2,7 +2,7 @@
 
 Versions follow semantic versioning.
 
-## 0.1.0 - unreleased
+## 0.1.0 - initial release 2026-12-18
 
 First release.
 
