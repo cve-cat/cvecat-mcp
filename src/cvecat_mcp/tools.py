@@ -44,6 +44,12 @@ LABEL_MEANING = {
     "Widespread": "heavy, current exploitation",
 }
 CHANGE_KINDS = {"kev", "tier", "epss", "risk"}
+NO_SIGNAL_NOTE = (
+    "IDs without a signal are not in cve.cat's indexes: cve.cat knows of no exploitation, no CISA KEV "
+    "listing and no reviewed summary, and the risk score is under the index's threshold. That does not "
+    "mean the vulnerability is harmless. They were not looked up, so no page is linked (url is null); "
+    "most published CVEs do have a cve.cat page, which get_vulnerability can confirm."
+)
 MAX_INPUT_BYTES = 50 * 1024 * 1024
 
 
@@ -152,6 +158,7 @@ _ROW_COLUMNS = [
     "project",
     "scanner_id",
     "scanner_severity",
+    "in_indexes",
     "url",
 ]
 _FINDING_COLUMNS = {"package", "version", "fixed_in", "upgrade_to", "project", "scanner_id", "scanner_severity"}
@@ -263,10 +270,13 @@ async def check_vulnerabilities(
         )
         if via:
             row["matched_via"] = f"alias of {canonical}"
-        row["url"] = record_page(canonical)
         if sig is None and summ is None:
+            # Not in either index: the record may or may not exist, and it
+            # was not looked up, so no page is linked (a guessed link can
+            # 404, and 404s get addresses blocked).
             no_signal.setdefault(f.id, None)
             row["meets_criteria"] = False
+            row["in_indexes"] = False
             if include_no_signal:
                 rows.append(row)
             continue
@@ -282,6 +292,8 @@ async def check_vulnerabilities(
         if mr and _rating_rank(rating) >= mr:
             reasons.append(f"rated {rating} by cve.cat")
         row.update(
+            in_indexes=True,
+            url=record_page(canonical),
             meets_criteria=bool(reasons),
             reasons="; ".join(reasons) or None,
             label=label,
@@ -348,12 +360,9 @@ async def check_vulnerabilities(
     if truncated:
         result["truncated"] = f"Showing {max_rows} of {len(rows)} rows; raise max_rows to see more."
     if not include_no_signal:
-        ns = list(no_signal)
-        result["ids_without_signal"] = ns[:500]
-        result["note_without_signal"] = (
-            "No signal means cve.cat knows of no exploitation, no CISA KEV listing, no reviewed summary "
-            "and a risk score under the index's threshold. It does not mean the vulnerability is harmless."
-        )
+        result["ids_without_signal"] = list(no_signal)[:500]
+    if no_signal:
+        result["note_without_signal"] = NO_SIGNAL_NOTE
     result["attribution"] = ATTRIBUTION
     return result
 
@@ -446,7 +455,7 @@ async def get_vulnerability(store: Store, vuln_id: str) -> dict[str, Any]:
     canonical, sig, summ, via = await store.resolve(norm)
     signals = await store.signals()
     now = store.clock()
-    base: dict[str, Any] = {"id": canonical, "url": record_page(canonical)}
+    base: dict[str, Any] = {"id": canonical, "url": None}
     if via:
         base["matched_via"] = f"{norm} is an alias of {canonical}"
 
@@ -465,7 +474,7 @@ async def get_vulnerability(store: Store, vuln_id: str) -> dict[str, Any]:
                 f"{canonical} has no signal and no reviewed summary in cve.cat's indexes (no known exploitation, "
                 f"not in CISA KEV, risk score under the threshold). The full record was {problem}."
             )
-            base["url_note"] = "The record page may not exist if the ID is not a published CVE."
+        base["url_note"] = "No page is linked: this record is not known to exist on cve.cat."
         base["attribution"] = ATTRIBUTION
         return base
 
@@ -530,6 +539,7 @@ async def get_vulnerability(store: Store, vuln_id: str) -> dict[str, Any]:
 
     result = {
         **base,
+        "url": record_page(canonical),
         "status": "found",
         "title": r.get("title"),
         "state": r.get("state"),

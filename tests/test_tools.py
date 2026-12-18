@@ -71,6 +71,28 @@ async def test_check_snyk_pasted_csv_output(store):
     assert quiet["meets_criteria"] == "False" and quiet["label"] == ""
 
 
+async def test_check_unknown_id_gets_no_page_link(store, site):
+    """An ID in neither index may not exist: no guessed link, no lookup."""
+    r = await tools.check_vulnerabilities(store, ids=["CVE-2099-99999", "CVE-2021-44228"], include_no_signal=True)
+    rows = {x["id"]: x for x in r["rows"]}
+    unknown = rows["CVE-2099-99999"]
+    assert unknown["url"] is None and unknown["in_indexes"] is False
+    assert rows["CVE-2021-44228"]["url"] == "https://cve.cat/CVE-2021-44228/"
+    assert rows["CVE-2021-44228"]["in_indexes"] is True
+    assert "no page is linked" in r["note_without_signal"]
+    assert "cve.cat/CVE-2099-99999" not in json.dumps(r)
+    assert not [q for q in site.requests if "CVE-2099" in q.url.path]
+    # CSV: the cell is empty, never a guessed URL.
+    r = await tools.check_vulnerabilities(store, ids=["CVE-2099-99999"], include_no_signal=True, output="csv")
+    row = list(csv.DictReader(io.StringIO(r["csv"])))[0]
+    assert row["url"] == "" and row["in_indexes"] == "False"
+    assert "cve.cat/CVE-2099-99999" not in r["csv"]
+    # Without include_no_signal the ID is listed, unlinked, with the note.
+    r = await tools.check_vulnerabilities(store, ids=["CVE-2099-99999"])
+    assert r["ids_without_signal"] == ["CVE-2099-99999"] and "note_without_signal" in r
+    assert not [q for q in site.requests if "CVE-2099" in q.url.path]
+
+
 async def test_check_plain_ids_drop_empty_finding_columns(store):
     r = await tools.check_vulnerabilities(store, ids=["CVE-2021-44228"])
     assert "package" not in r["rows"][0]
@@ -143,13 +165,24 @@ async def test_get_unindexed_but_existing(store, site):
     r = await tools.get_vulnerability(store, "CVE-2023-9999")
     assert r["status"] == "found" and r["title"] == "An ordinary record with no signal"
     assert store.guard.used == 1
+    assert r["url"] == "https://cve.cat/CVE-2023-9999/"  # confirmed by the lookup
 
 
 async def test_get_not_found(store):
     r = await tools.get_vulnerability(store, "CVE-2099-0001")
-    assert r["status"] == "not_found"
+    assert r["status"] == "not_found" and r["url"] is None and "No page is linked" in r["url_note"]
     r = await tools.get_vulnerability(store, "CVE-2099-0001")
     assert r["status"] == "not_checked" and "not found on cve.cat recently" in r["message"]
+    assert r["url"] is None
+
+
+async def test_get_not_checked_has_no_link(make_store):
+    from cvecat_mcp.fetch import Policy
+
+    store = make_store(Policy(lookup_cap_per_session=0))
+    r = await tools.get_vulnerability(store, "CVE-2023-9999")
+    assert r["status"] == "not_checked" and r["url"] is None
+    assert "cve.cat/CVE-2023-9999" not in json.dumps(r)
 
 
 async def test_get_invalid(store, site):

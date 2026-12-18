@@ -2,6 +2,18 @@
 
 Versions follow semantic versioning.
 
+## 0.1.1 - patch release 2026-12-18
+
+- `check_vulnerabilities` no longer links a cve.cat page for IDs that are in
+  neither of cve.cat's indexes. Such an ID was never looked up, so its page
+  may not exist; its `url` is now null, a new `in_indexes` column says why,
+  and the result explains it. Before, an assistant could pass on a link that
+  turned out to be a 404, and following many such links can get an address
+  blocked by cve.cat.
+- `get_vulnerability` links the page only when it found the record.
+- The server instructions tell assistants to use only the links the tools
+  return, never to build cve.cat URLs themselves.
+
 ## 0.1.0 - initial release 2026-12-18
 
 First release.

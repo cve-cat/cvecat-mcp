@@ -105,7 +105,10 @@ one flat table, ready for a spreadsheet or BI tool.
   summary, and the risk score is low. That is not proof the vulnerability
   is harmless.
 - Every answer says when the data was built and links each record's page on
-  cve.cat. Data older than 48 hours is flagged.
+  cve.cat, for records known to exist. An ID in neither of cve.cat's indexes
+  is not looked up when checking a list, so it gets no link (`url` is null);
+  most published CVEs still have a page, which `get_vulnerability` can
+  confirm. Data older than 48 hours is flagged.
 - If cve.cat cannot be reached, the tools say so and that nothing was
   checked. A cached copy up to 48 hours old may be used instead, and the
   answer says so.

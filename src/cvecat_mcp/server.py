@@ -32,7 +32,10 @@ How to read the data:
   listing and no summary. It is not proof that the vulnerability is harmless.
 
 When answering:
-- Say when the data was built (generated_at) and link each record page.
+- Say when the data was built (generated_at) and give the record page URLs
+  the tools return. Never build a cve.cat URL yourself: a page that does not
+  exist is a 404, and many 404s get an address blocked. A null url means no
+  page is known.
 - Do not present your own wording as cve.cat's summary; quote or attribute.
 - If a tool says cve.cat is unavailable, say nothing was checked. Never
   present that as "no signals found".
