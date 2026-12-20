@@ -2,7 +2,7 @@
 
 Versions follow semantic versioning.
 
-## 0.2.0 - products, versions and SBOMs (unreleased)
+## 0.2.0 - products, versions and SBOMs (2026-12-19)
 
 Built on cve.cat's new affected-products index (`/v1/affected.json`) and the
 structured version ranges in each record.
