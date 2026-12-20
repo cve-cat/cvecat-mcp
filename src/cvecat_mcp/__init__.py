@@ -1,6 +1,6 @@
 """cvecat-mcp: an MCP server that reads cve.cat's public, static data."""
 
-__version__ = "0.1.1"
+__version__ = "0.2.0"
 
 SITE = "https://cve.cat"
 REPOSITORY = "https://github.com/cve-cat/cvecat-mcp"

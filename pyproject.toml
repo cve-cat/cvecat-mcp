@@ -11,7 +11,7 @@ license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.10"
 authors = [{ name = "cve.cat" }]
-keywords = ["mcp", "cve", "vulnerability", "kev", "epss", "security", "snyk"]
+keywords = ["mcp", "cve", "vulnerability", "kev", "epss", "security", "snyk", "sbom", "cyclonedx", "spdx"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Information Technology",
@@ -23,6 +23,7 @@ classifiers = [
 dependencies = [
     "mcp>=2.3,<3",
     "httpx2>=2.10",
+    "packaging>=23",
 ]
 
 [project.urls]

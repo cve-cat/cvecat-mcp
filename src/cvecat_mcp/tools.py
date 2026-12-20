@@ -16,7 +16,22 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
-from . import ATTRIBUTION, SITE, snyk
+from . import ATTRIBUTION, SITE, inputs
+from .affected import (
+    DISTRO_CAVEAT,
+    DISTRO_PURL_TYPES,
+    NO_VERSION,
+    STATUS_MEANING,
+    STATUSES,
+    Verdict,
+    combine,
+    describe_entry,
+    evaluate_entry,
+    parse_purl,
+    public_entry,
+    squash,
+    strip_subpackage_suffix,
+)
 from .data import Store, parse_time, record_page
 from .fetch import Unavailable
 from .ids import find_ids, normalize
@@ -153,15 +168,50 @@ _ROW_COLUMNS = [
     "headline",
     "package",
     "version",
+    "affected_status",
+    "cvecat_fixed_in",
+    "fix_note",
+    "affected_versions",
+    "caveat",
     "fixed_in",
     "upgrade_to",
     "project",
     "scanner_id",
     "scanner_severity",
+    "tldr",
+    "cvss_vector",
+    "cwes",
+    "ssvc_automatable",
+    "ssvc_technical_impact",
     "in_indexes",
     "url",
 ]
-_FINDING_COLUMNS = {"package", "version", "fixed_in", "upgrade_to", "project", "scanner_id", "scanner_severity"}
+# Dropped from the output when every row leaves them empty.
+_OPTIONAL_COLUMNS = {
+    "package", "version", "affected_status", "cvecat_fixed_in", "fix_note", "affected_versions", "caveat",
+    "fixed_in", "upgrade_to", "project", "scanner_id", "scanner_severity", "tldr",
+}
+_STATUS_RANK = {"affected": 0, "unknown": 1, "versions_not_stated": 2, None: 3}
+_RULED_OUT = {"not_in_listed_ranges", "unaffected_per_source"}
+COVERAGE_NOTE = (
+    "Packages are matched only against records with a cve.cat signal (known exploitation, a CISA KEV "
+    "listing, a reviewed summary or a high risk score). A package with no match is not shown to be free of "
+    "vulnerabilities: cve.cat is not a full vulnerability database."
+)
+NAME_MATCH_NOTE = (
+    "matched_via \"name\" means the package name equals a product or package name in a record's affected list "
+    "(case and punctuation ignored), with no package URL to confirm it; check the vendor in affected_versions "
+    "when a name is generic."
+)
+SUFFIX_MATCH_NOTE = (
+    "matched_via \"name after suffix strip\" means a distro subpackage suffix (-server, -libs, -common, ...) was "
+    "removed before matching, because strip_suffixes was set. The record names the stripped product, not this "
+    "subpackage: check that the subpackage ships the affected code before acting on it."
+)
+SUFFIX_HINT = (
+    "{n} package name(s) with a subpackage suffix (such as {example}) matched nothing; set strip_suffixes to also "
+    "match them with the suffix removed (openssh-server to openssh)."
+)
 
 
 def _read_input(path: str) -> str:
@@ -180,6 +230,45 @@ def _read_input(path: str) -> str:
         raise InputError(f"Cannot read {path}: {exc.strerror or exc}.") from exc
 
 
+def _upstream(version: str | None, distro: str | None) -> str | None:
+    """The version to compare with upstream ranges."""
+    if not version:
+        return None
+    if distro == "dpkg":
+        return inputs.deb_upstream(version)
+    if distro in ("rpm", "apk"):
+        v = version.split(":", 1)[1] if re.match(r"^\d+:", version) else version
+        return v.rsplit("-", 1)[0] if "-" in v else v
+    return version
+
+
+def _verdict_for(entries: list[dict[str, Any]], version: str | None) -> Verdict:
+    return combine(evaluate_entry(e, version) for e in entries)
+
+
+def _versions_text(entries: list[dict[str, Any]]) -> str:
+    parts = []
+    for e in entries[:6]:
+        who = " ".join(x for x in (e.get("vendor"), e.get("product") or e.get("package")) if x)
+        parts.append(f"{who}: {', '.join(describe_entry(e, 8)) or 'no versions stated'}")
+    if len(entries) > 6:
+        parts.append(f"(+{len(entries) - 6} more entries)")
+    return "; ".join(parts)
+
+
+def _record_details(rec: dict[str, Any] | None) -> dict[str, Any]:
+    if not rec:
+        return {}
+    ssvc = rec.get("ssvc") if isinstance(rec.get("ssvc"), dict) else {}
+    cwes = [c for c in rec.get("cwes") or [] if isinstance(c, str)]
+    return {
+        "cvss_vector": rec.get("cvss_vector"),
+        "cwes": ", ".join(cwes) or None,
+        "ssvc_automatable": ssvc.get("automatable"),
+        "ssvc_technical_impact": ssvc.get("technical_impact"),
+    }
+
+
 async def check_vulnerabilities(
     store: Store,
     ids: list[str] | None = None,
@@ -189,6 +278,8 @@ async def check_vulnerabilities(
     kev: bool = True,
     min_rating: str | None = None,
     include_no_signal: bool = False,
+    include_out_of_range: bool = False,
+    strip_suffixes: bool = False,
     output: str = "json",
     max_rows: int = 500,
 ) -> dict[str, Any]:
@@ -198,9 +289,12 @@ async def check_vulnerabilities(
         raise InputError("output must be json or csv.")
     max_rows = _clamp(max_rows, 1, 5000)
     if not ids and not text and not path:
-        raise InputError("Give ids, text (pasted scanner output or any text with CVE or GHSA IDs) or path.")
+        raise InputError(
+            "Give ids, text (pasted scanner output, a package list or any text with CVE or GHSA IDs) or path."
+        )
 
     findings: list[Finding] = []
+    components: list[inputs.Component] = []
     invalid: list[str] = []
     formats: list[str] = []
     warnings: list[str] = []
@@ -221,37 +315,86 @@ async def check_vulnerabilities(
             parsed = json.loads(content)
         except ValueError:
             parsed = None
-        if parsed is not None and snyk.looks_like_snyk(parsed):
-            result = snyk.parse(parsed)
-            findings.extend(result.findings)
-            formats.append(f"{name}: Snyk JSON, {result.projects} project(s), {len(result.findings)} findings with a CVE or GHSA ID")
-            if result.without_cve_or_ghsa:
+        reader = inputs.parse_json(parsed) if parsed is not None else inputs.parse_text(content)
+        if reader is not None:
+            findings.extend(reader.findings)
+            components.extend(reader.components)
+            bits = [reader.kind]
+            if reader.findings or not reader.components:
+                bits.append(f"{len(reader.findings)} findings with a CVE or GHSA ID")
+            if reader.components:
+                bits.append(f"{len(reader.components)} packages")
+            formats.append(f"{name}: " + ", ".join(bits))
+            warnings.extend(reader.warnings)
+            if reader.without_cve_or_ghsa and not reader.warnings:
                 warnings.append(
-                    f"{len(result.without_cve_or_ghsa)} Snyk issues have no CVE or GHSA ID, so cve.cat has nothing on them "
-                    f"(for example {', '.join(result.without_cve_or_ghsa[:5])})."
+                    f"{reader.without_cve_or_ghsa} findings in {name} have no CVE or GHSA ID, so cve.cat has nothing on them."
                 )
-            warnings.extend(f"Snyk reported an error for {e}" for e in result.errors)
         else:
             found = find_ids(content)
             findings.extend(Finding(id=i) for i in found)
             if parsed is None:
                 formats.append(f"{name}: text, {len(found)} CVE or GHSA IDs")
             else:
-                formats.append(f"{name}: JSON, not recognised as Snyk output, {len(found)} CVE or GHSA IDs")
+                formats.append(f"{name}: JSON, not a recognised format, {len(found)} CVE or GHSA IDs")
                 warnings.append(
-                    f"{name} was not recognised as Snyk output, so every CVE and GHSA ID in it counts, "
-                    "including any mentioned only in descriptions."
+                    f"{name} was not recognised as Snyk, CycloneDX, SPDX, Grype, Trivy or OSV-Scanner output, so "
+                    "every CVE and GHSA ID in it counts, including any mentioned only in descriptions."
                 )
+
+    signals = await store.signals()
+    summaries = await store.summaries()
+    now = store.clock()
+    data_info: dict[str, Any] = {"signals": signals.describe(now), "summaries": summaries.describe(now)}
+
+    # The affected index gives versions and record details. Matching packages
+    # needs it; plain ID checks still work without it.
+    index = None
+    try:
+        aff = await store.affected()
+        index = aff.extra["index"]
+        data_info["affected"] = aff.describe(now)
+    except Unavailable as exc:
+        if components:
+            raise Unavailable(f"the affected-products index could not be read, so no package was matched ({exc})") from exc
+        warnings.append(
+            f"cve.cat's affected-products index could not be read ({exc}); version and record-detail columns are empty."
+        )
+
+    # Packages to signalled records.
+    ruled_out = 0
+    matched_components = 0
+    strippable: list[str] = []
+    distro_seen = False
+    for comp in components:
+        purl = parse_purl(comp.purl)
+        found = (
+            index.find(name=comp.name, purl=purl, ecosystem=comp.ecosystem, strip_suffixes=strip_suffixes)
+            if index else {}
+        )
+        if not found:
+            if not strip_suffixes and strip_subpackage_suffix(comp.name):
+                strippable.append(comp.name)
+            continue
+        matched_components += 1
+        version = _upstream(comp.version or (purl.version if purl else None), comp.distro)
+        for rid, match in found.items():
+            if rid not in signals.by_id:
+                continue
+            verdict = _verdict_for(match.entries, version)
+            if verdict.status in _RULED_OUT and not include_out_of_range:
+                ruled_out += 1
+                continue
+            f = Finding(id=rid, package=comp.name, version=comp.version, project=comp.project, purl=comp.purl,
+                        ecosystem=comp.ecosystem, distro=comp.distro, matched_via=match.via)
+            findings.append(f)
+            distro_seen = distro_seen or bool(comp.distro)
 
     # One row per (ID, package, version, project).
     unique: dict[tuple, Finding] = {}
     for f in findings:
         unique.setdefault((f.id, f.package, f.version, f.project), f)
     findings = list(unique.values())
-
-    signals = await store.signals()
-    summaries = await store.summaries()
-    now = store.clock()
 
     rows: list[dict[str, Any]] = []
     no_signal: dict[str, None] = {}
@@ -267,6 +410,7 @@ async def check_vulnerabilities(
             project=f.project,
             scanner_id=f.scanner_id,
             scanner_severity=f.scanner_severity,
+            matched_via=f.matched_via,
         )
         if via:
             row["matched_via"] = f"alias of {canonical}"
@@ -304,12 +448,32 @@ async def check_vulnerabilities(
             risk=src.get("risk") if sig else (summ or {}).get("risk"),
             epss=src.get("epss") if sig else (summ or {}).get("epss"),
             headline=(summ or {}).get("headline"),
+            tldr=(summ or {}).get("tldr"),
         )
+        if index is not None:
+            row.update(_record_details(index.by_id.get(canonical)))
+            if f.package:
+                match = index.find(
+                    name=f.package, purl=parse_purl(f.purl), ecosystem=f.ecosystem, strip_suffixes=strip_suffixes
+                ).get(canonical)
+                if match:
+                    verdict = _verdict_for(match.entries, _upstream(f.version, f.distro))
+                    row.update(
+                        affected_status=verdict.status,
+                        cvecat_fixed_in=verdict.fixed_in,
+                        fix_note=verdict.fix_note,
+                        affected_versions=_versions_text(match.entries),
+                    )
+                    if f.distro:
+                        row["caveat"] = DISTRO_CAVEAT
+                    if f.matched_via is None and f.package:
+                        row["matched_via"] = row["matched_via"] or f"package {match.via}"
         rows.append(row)
 
     rows.sort(
         key=lambda r: (
             not r["meets_criteria"],
+            _STATUS_RANK.get(r["affected_status"], 4),
             -_label_rank(r["label"]),
             0 if r["kev_added"] else 1,
             -(r["risk"] or 0),
@@ -320,9 +484,12 @@ async def check_vulnerabilities(
     ids_meeting = {r["id"] for r in rows if r["meets_criteria"]}
     ids_other = {r["id"] for r in rows if not r["meets_criteria"] and r["id"] not in no_signal}
     by_label: dict[str, int] = {}
+    by_status: dict[str, int] = {}
     for r in rows:
         if r["label"]:
             by_label[r["label"]] = by_label.get(r["label"], 0) + 1
+        if r["affected_status"]:
+            by_status[r["affected_status"]] = by_status.get(r["affected_status"], 0) + 1
 
     crit = f"label {LABELS[ml - 1].lower()} or above" if ml else "no label threshold"
     if kev:
@@ -330,24 +497,54 @@ async def check_vulnerabilities(
     if mr:
         crit += f", or rated {RATINGS[mr - 1]} or above by cve.cat"
 
-    columns = [c for c in _ROW_COLUMNS if c not in _FINDING_COLUMNS or any(r[c] is not None for r in rows)]
+    columns = [c for c in _ROW_COLUMNS if c not in _OPTIONAL_COLUMNS or any(r[c] is not None for r in rows)]
     truncated = len(rows) > max_rows
     shown = [{c: r[c] for c in columns} for r in rows[:max_rows]]
 
+    summary: dict[str, Any] = {
+        "ids_checked": len({f.id for f in findings}),
+        "findings": len(findings),
+        "ids_meeting_criteria": len(ids_meeting),
+        "ids_with_weaker_signals": len(ids_other),
+        "ids_without_signal": len(no_signal),
+        "rows_by_label": by_label,
+    }
+    if components:
+        summary.update(
+            packages_read=len(components),
+            packages_matched=matched_components,
+            matches_out_of_range=ruled_out,
+        )
+    if by_status:
+        summary["rows_by_affected_status"] = by_status
     result: dict[str, Any] = {
-        "data": {"signals": signals.describe(now), "summaries": summaries.describe(now)},
+        "data": data_info,
         "criteria": crit,
         "input": {"read": formats or ["ids"], "invalid_ids": invalid, "warnings": warnings},
-        "summary": {
-            "ids_checked": len({f.id for f in findings}),
-            "findings": len(findings),
-            "ids_meeting_criteria": len(ids_meeting),
-            "ids_with_weaker_signals": len(ids_other),
-            "ids_without_signal": len(no_signal),
-            "rows_by_label": by_label,
-        },
+        "summary": summary,
         "label_meanings": LABEL_MEANING,
     }
+    if by_status:
+        result["affected_status_meanings"] = {k: STATUS_MEANING[k] for k in by_status}
+    if components:
+        result["coverage_note"] = COVERAGE_NOTE
+        if ruled_out and not include_out_of_range:
+            result["out_of_range_note"] = (
+                f"{ruled_out} package matches were left out because the version is not in the ranges the source "
+                "states, or the source states it is unaffected; set include_out_of_range to list them."
+            )
+        if any(r["matched_via"] and r["matched_via"].startswith("name") for r in rows):
+            result["name_match_note"] = NAME_MATCH_NOTE
+        if any(r["matched_via"] and "suffix strip" in r["matched_via"] for r in rows):
+            result["suffix_match_note"] = SUFFIX_MATCH_NOTE
+        if strippable:
+            result["suffix_hint"] = SUFFIX_HINT.format(n=len(set(strippable)), example=strippable[0])
+    if distro_seen or any(r["caveat"] for r in rows):
+        warnings.append(
+            "Distro packages (rpm, dpkg, apk) were compared with upstream version ranges. Distros backport fixes "
+            "without changing the upstream version, so an 'affected' result may already be fixed in the distro "
+            "build; check the distro's own advisory."
+        )
     if output == "csv":
         buf = io.StringIO()
         writer = csv.writer(buf, lineterminator="\n")
@@ -363,6 +560,198 @@ async def check_vulnerabilities(
         result["ids_without_signal"] = list(no_signal)[:500]
     if no_signal:
         result["note_without_signal"] = NO_SIGNAL_NOTE
+    result["attribution"] = ATTRIBUTION
+    return result
+
+
+# -- find_by_product -------------------------------------------------------------
+
+
+async def find_by_product(
+    store: Store,
+    product: str | None = None,
+    vendor: str | None = None,
+    version: str | None = None,
+    purl: str | None = None,
+    ecosystem: str | None = None,
+    min_label: str | None = "active",
+    kev: bool = True,
+    min_rating: str | None = None,
+    only_meeting_criteria: bool = False,
+    include_out_of_range: bool = False,
+    strip_suffixes: bool = False,
+    output: str = "json",
+    max_rows: int = 500,
+) -> dict[str, Any]:
+    ml = _parse_label(min_label, "min_label")
+    mr = _parse_rating(min_rating, "min_rating")
+    if output not in ("json", "csv"):
+        raise InputError("output must be json or csv.")
+    max_rows = _clamp(max_rows, 1, 5000)
+    product = (product or "").strip() or None
+    vendor = (vendor or "").strip() or None
+    version = (version or "").strip() or None
+    parsed_purl = None
+    if purl:
+        parsed_purl = parse_purl(purl.strip())
+        if parsed_purl is None:
+            raise InputError(f"{purl!r} is not a package URL (for example pkg:pypi/django@4.2.1).")
+        version = version or parsed_purl.version
+    if not product and not parsed_purl and not vendor:
+        raise InputError("Give a product (or package) name, a package URL, or a vendor.")
+    for value, what in ((product, "product"), (vendor, "vendor"), (version, "version")):
+        if value and len(value) > 200:
+            raise InputError(f"{what} is too long.")
+
+    signals = await store.signals()
+    summaries = await store.summaries()
+    aff = await store.affected()
+    index = aff.extra["index"]
+    now = store.clock()
+    data_info = {
+        "affected": aff.describe(now),
+        "signals": signals.describe(now),
+        "summaries": summaries.describe(now),
+    }
+    if aff.generated_at != signals.generated_at:
+        data_info["note"] = (
+            "The affected index and the signals index come from different builds (one was refreshed between "
+            "requests); rows join on ID, so this only matters for records added or dropped in between."
+        )
+
+    found = index.find(name=product, vendor=vendor, purl=parsed_purl, ecosystem=ecosystem,
+                       strip_suffixes=strip_suffixes)
+    found = {rid: m for rid, m in found.items() if rid in signals.by_id}
+    asked = {k: v for k, v in (("product", product), ("vendor", vendor), ("version", version), ("purl", purl),
+                               ("ecosystem", ecosystem)) if v}
+    asked_name = product or (parsed_purl.name if parsed_purl else None)
+    if strip_suffixes:
+        asked["strip_suffixes"] = True
+    if not found:
+        no_match = {
+            "data": data_info,
+            "asked": asked,
+            "status": "no_match",
+            "message": (
+                "No record with a cve.cat signal names this product. Names must match exactly (case and punctuation "
+                "ignored); try one of the candidates. No match is not an all-clear: " + COVERAGE_NOTE
+            ),
+            "candidates": index.candidates(asked_name, vendor),
+            "attribution": ATTRIBUTION,
+        }
+        if not strip_suffixes and strip_subpackage_suffix(asked_name):
+            no_match["suffix_hint"] = SUFFIX_HINT.format(n=1, example=asked_name)
+        return no_match
+
+    rows = []
+    ruled_out: dict[str, int] = {}
+    products: dict[tuple[str, str], int] = {}
+    for rid, match in found.items():
+        verdict = _verdict_for(match.entries, version)
+        if verdict.status in _RULED_OUT and not include_out_of_range:
+            ruled_out[verdict.status] = ruled_out.get(verdict.status, 0) + 1
+            continue
+        sig = signals.by_id[rid]
+        summ = summaries.by_id.get(rid) or {}
+        reasons = []
+        if ml and _label_rank(sig.get("label")) >= ml:
+            reasons.append(f"label {sig.get('label')}")
+        if kev and sig.get("kev_added"):
+            reasons.append("in CISA KEV")
+        if mr and _rating_rank(sig.get("rating")) >= mr:
+            reasons.append(f"rated {sig.get('rating')} by cve.cat")
+        if only_meeting_criteria and not reasons:
+            continue
+        for e in match.entries:
+            key = (str(e.get("vendor") or ""), str(e.get("product") or e.get("package") or ""))
+            products[key] = products.get(key, 0) + 1
+        row = {
+            "id": rid,
+            "affected_status": verdict.status,
+            "fixed_in": verdict.fixed_in,
+            "fix_note": verdict.fix_note,
+            "meets_criteria": bool(reasons),
+            "reasons": "; ".join(reasons) or None,
+            "label": sig.get("label"),
+            "kev_added": sig.get("kev_added"),
+            "ransomware": bool(sig.get("ransomware")) or None,
+            "exploited_by": ", ".join(_who(sig.get("exploited_by"))) or None,
+            "rating": sig.get("rating"),
+            "risk": sig.get("risk"),
+            "epss": sig.get("epss"),
+            "headline": summ.get("headline"),
+            "matched_via": match.via,
+            "affected_versions": _versions_text(match.entries),
+            **_record_details(index.by_id.get(rid)),
+            "url": record_page(rid),
+        }
+        rows.append(row)
+
+    rows.sort(
+        key=lambda r: (
+            _STATUS_RANK.get(r["affected_status"], 3),
+            not r["meets_criteria"],
+            -_label_rank(r["label"]),
+            0 if r["kev_added"] else 1,
+            -(r["risk"] or 0),
+            r["id"],
+        )
+    )
+    by_status: dict[str, int] = {}
+    for r in rows:
+        by_status[r["affected_status"]] = by_status.get(r["affected_status"], 0) + 1
+    vendors_seen = sorted({v for v, _ in products if v})
+    truncated = len(rows) > max_rows
+    shown = rows[:max_rows]
+
+    result: dict[str, Any] = {
+        "data": data_info,
+        "asked": asked,
+        "status": "found",
+        "summary": {
+            "records_matched": len(found),
+            "rows": len(rows),
+            "rows_by_affected_status": by_status,
+            "rows_meeting_criteria": sum(1 for r in rows if r["meets_criteria"]),
+            "left_out_by_version": ruled_out,
+        },
+        "matched_products": [
+            {"vendor": v or None, "product": p, "entries": n}
+            for (v, p), n in sorted(products.items(), key=lambda x: -x[1])[:20]
+        ],
+        "affected_status_meanings": {k: STATUS_MEANING[k] for k in by_status},
+        "coverage_note": COVERAGE_NOTE,
+        "label_meanings": LABEL_MEANING,
+    }
+    if len(vendors_seen) > 1 and not vendor:
+        result["vendor_note"] = (
+            f"{len(vendors_seen)} vendors use this name ({', '.join(vendors_seen[:8])}); pass vendor to narrow."
+        )
+    if any(r["matched_via"].startswith("name") for r in rows):
+        result["name_match_note"] = NAME_MATCH_NOTE
+    if any("suffix strip" in r["matched_via"] for r in rows):
+        result["suffix_match_note"] = SUFFIX_MATCH_NOTE
+    if ruled_out and not include_out_of_range:
+        result["out_of_range_note"] = (
+            "Records whose stated ranges leave this version out, or whose source states it unaffected, are counted "
+            "in left_out_by_version; set include_out_of_range to list them."
+        )
+    if version is None:
+        result["version_note"] = "No version given: every signalled record for the product is listed, of any age."
+    if parsed_purl and parsed_purl.type in DISTRO_PURL_TYPES:
+        result["caveat"] = DISTRO_CAVEAT
+    if output == "csv":
+        columns = list(rows[0].keys()) if rows else ["id"]
+        buf = io.StringIO()
+        writer = csv.writer(buf, lineterminator="\n")
+        writer.writerow(columns)
+        for r in shown:
+            writer.writerow(["" if r[c] is None else r[c] for c in columns])
+        result["csv"] = buf.getvalue()
+    else:
+        result["rows"] = shown
+    if truncated:
+        result["truncated"] = f"Showing {max_rows} of {len(rows)} rows; raise max_rows to see more."
     result["attribution"] = ATTRIBUTION
     return result
 
@@ -525,13 +914,17 @@ async def get_vulnerability(store: Store, vuln_id: str) -> dict[str, Any]:
     kept = [x["url"] for x in refs if not is_exploit_link(x["url"], x.get("tags"))]
     affected = []
     for a in r.get("affected") or []:
-        if isinstance(a, dict):
+        if not isinstance(a, dict):
+            continue
+        if any(k in a for k in ("ranges", "exact_versions", "unaffected")):
+            entry = public_entry(a)
+        else:  # a record without the structured fields: the readable strings
             versions = a.get("versions") if isinstance(a.get("versions"), list) else []
             entry = {k: a.get(k) for k in ("vendor", "product", "ecosystem", "package") if a.get(k)}
             entry["versions"] = versions[:20]
             if len(versions) > 20:
                 entry["versions_total"] = len(versions)
-            affected.append(entry)
+        affected.append(entry)
 
     description = r.get("description") if isinstance(r.get("description"), str) else None
     if description and len(description) > 3000:

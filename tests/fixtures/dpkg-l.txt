@@ -1,0 +1,9 @@
+Desired=Unknown/Install/Remove/Purge/Hold
+| Status=Not/Inst/Conf-files/Unpacked/halF-conf/Half-inst/trig-aWait/Trig-pend
+|/ Err?=(none)/Reinst-required (Status,Err: uppercase=bad)
+||/ Name                    Version              Architecture Description
++++-=======================-====================-============-=================================
+ii  sudo                    1.8.20p2-1+deb9u1    amd64        Provide limited super user privileges
+ii  linux-image-4.9.0-8-amd64 4.9.88-1           amd64        Linux 4.9 for 64-bit PCs
+rc  oldthing                1.0-1                amd64        removed package
+ii  libc6:amd64             2.24-11+deb9u4       amd64        GNU C Library

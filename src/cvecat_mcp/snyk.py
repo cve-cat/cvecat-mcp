@@ -24,6 +24,11 @@ class Finding:
     scanner_id: str | None = None
     scanner_severity: str | None = None
     paths: int = 0
+    # Where the package comes from, for matching it to cve.cat's affected index.
+    purl: str | None = None
+    ecosystem: str | None = None
+    distro: str | None = None  # "rpm", "dpkg" or "apk": upstream ranges may not apply
+    matched_via: str | None = None
 
 
 @dataclass
@@ -58,6 +63,18 @@ def looks_like_snyk(data: Any) -> bool:
     return _is_project(data)
 
 
+# Snyk packageManager to OSV ecosystem, or to a distro package format.
+_ECOSYSTEM = {
+    "npm": "npm", "yarn": "npm", "pnpm": "npm",
+    "pip": "PyPI", "poetry": "PyPI", "pipenv": "PyPI",
+    "maven": "Maven", "gradle": "Maven", "sbt": "Maven",
+    "gomodules": "Go", "golangdep": "Go", "govendor": "Go",
+    "rubygems": "RubyGems", "nuget": "NuGet", "paket": "NuGet",
+    "composer": "Packagist", "cargo": "crates.io", "hex": "Hex", "pub": "Pub",
+}
+_DISTRO = {"rpm": "rpm", "deb": "dpkg", "apk": "apk"}
+
+
 def _strs(value: Any) -> list[str]:
     if isinstance(value, list):
         return [v for v in value if isinstance(v, str)]
@@ -78,6 +95,9 @@ def parse(data: Any) -> SnykResult:
         projects += 1
         project = doc.get("projectName") or doc.get("displayTargetFile") or doc.get("path")
         project = project if isinstance(project, str) else None
+        manager = str(doc.get("packageManager") or "").lower()
+        ecosystem = _ECOSYSTEM.get(manager)
+        distro = _DISTRO.get(manager)
         if doc.get("ok") is False and isinstance(doc.get("error"), str):
             errors.append(f"{project or 'a project'}: {doc['error'][:200]}")
         for vuln in doc.get("vulnerabilities") or []:
@@ -116,6 +136,8 @@ def parse(data: Any) -> SnykResult:
                         project=project,
                         scanner_id=snyk_id,
                         scanner_severity=vuln.get("severity") if isinstance(vuln.get("severity"), str) else None,
+                        ecosystem=ecosystem,
+                        distro=distro,
                     )
                     path_sets[key] = set()
                 for v in _strs(vuln.get("fixedIn")):

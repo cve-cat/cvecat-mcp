@@ -21,6 +21,7 @@ def _check(cache_dir: Path | None) -> int:
         try:
             signals = await store.signals()
             summaries = await store.summaries()
+            affected = await store.affected()
         except Unavailable as exc:
             print(f"cve.cat is unavailable: {exc}")
             return 1
@@ -31,6 +32,10 @@ def _check(cache_dir: Path | None) -> int:
         print(f"cache: {fetcher.cache_dir}")
         print(f"signals index: {len(signals.rows)} records, built {info.get('generated_at')}")
         print(f"summaries index: {len(summaries.rows)} reviewed summaries")
+        entries = sum(len(r.get("affected") or []) for r in affected.rows)
+        print(f"affected-products index: {len(affected.rows)} records, {entries} entries, built {affected.generated_at}")
+        if affected.generated_at != signals.generated_at:
+            print("note: the affected and signals indexes come from different builds")
         if info.get("warning"):
             print(f"warning: {info['warning']}")
         print(f"requests made: {fetcher.requests_made}")

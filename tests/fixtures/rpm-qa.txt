@@ -1,0 +1,5 @@
+sudo-1.9.15p5-3.el9.x86_64
+kernel-core-5.10.230-1.el9.x86_64
+bash-5.1.8-9.el9.x86_64
+gpg-pubkey-fd431d51-4ae0493b
+openssl-libs-3.0.7-27.el9.x86_64

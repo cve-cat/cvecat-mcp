@@ -43,6 +43,27 @@ When answering:
   links out on purpose.
 - Prefer check_vulnerabilities for many IDs (one call, no per-ID requests);
   call get_vulnerability only for the few IDs worth explaining in depth.
+
+Products, packages and versions:
+- find_by_product answers "which exploited or signalled CVEs affect this
+  product (and version)?"; check_vulnerabilities also reads SBOMs and
+  package lists. Both cover only records with a cve.cat signal: no match
+  is not an all-clear, and cve.cat is not a full vulnerability database.
+- affected_status wording: "affected" is what a source states. Say
+  "not in the affected ranges cve.cat lists" for not_in_listed_ranges, never
+  "not affected". "unknown" means compare by hand; "versions_not_stated"
+  means the source names the product without versions.
+- Ranges come from the CVE record's CNA (for the Linux kernel, the kernel
+  project) and from OSV, not from NVD.
+- rpm, dpkg and apk packages are compared with upstream ranges. Distros
+  backport fixes, so say a distro package may already be fixed and point to
+  the distro's advisory.
+- matched_via "name" is an exact name match without a package URL; check
+  the vendor when the name is generic.
+- Distro subpackages (openssh-server, openssl-libs) do not match by
+  default. When a result has suffix_hint, or the user lists distro
+  packages, you may set strip_suffixes; say that those rows matched with
+  the suffix removed and that the subpackage may not ship the affected code.
 """
 
 _READ_ONLY = ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=True)
@@ -78,13 +99,14 @@ def build_server(store: Store | None = None) -> MCPServer:
         ids: Annotated[list[str] | None, Field(description="CVE or GHSA IDs to check.")] = None,
         text: Annotated[
             str | None,
-            Field(description="Pasted scanner output or any text. Snyk JSON (snyk test --json) is read "
-                  "finding by finding, with package and upgrade; for anything else every CVE and GHSA ID "
-                  "in the text counts."),
+            Field(description="Pasted scanner output, SBOM, package list or any text. Read finding by finding: "
+                  "Snyk, Grype, Trivy and OSV-Scanner JSON and CycloneDX vulnerabilities. Packages matched "
+                  "against cve.cat: CycloneDX components, SPDX packages, rpm -qa, dpkg -l, dpkg-query -W. For "
+                  "anything else every CVE and GHSA ID in the text counts."),
         ] = None,
         path: Annotated[
             str | None,
-            Field(description="A local file to read instead of pasting it, such as Snyk JSON output."),
+            Field(description="A local file to read instead of pasting it (any format text accepts)."),
         ] = None,
         min_label: Annotated[
             LabelArg, Field(description="Lowest risk label that meets the criteria (default active).")
@@ -96,22 +118,102 @@ def build_server(store: Store | None = None) -> MCPServer:
         include_no_signal: Annotated[
             bool, Field(description="Also return a row for each finding with no signal.")
         ] = False,
+        include_out_of_range: Annotated[
+            bool,
+            Field(description="For packages: also return matches whose version is outside the stated ranges "
+                  "or stated unaffected (left out and counted by default)."),
+        ] = False,
+        strip_suffixes: Annotated[
+            bool,
+            Field(description="Off by default. Also match package names with a distro subpackage suffix removed "
+                  "(-server, -clients, -libs, -common, -devel, ...: openssh-server to openssh, openssl-libs to "
+                  "openssl). Such rows are labelled; the subpackage may not ship the affected code."),
+        ] = False,
         output: Annotated[
             Literal["json", "csv"], Field(description="csv returns one flat table, for spreadsheets or BI tools.")
         ] = "json",
         max_rows: Annotated[int, Field(description="Most rows to return.", ge=1, le=5000)] = 500,
     ) -> dict[str, Any]:
-        """Which of these vulnerabilities carry exploitation signals, ranked.
+        """Which of these vulnerabilities or packages carry exploitation signals, ranked.
 
-        Joins IDs or scanner output to cve.cat's signals index in one request,
-        with no per-ID lookups, so it is safe for long lists. Rows are ranked
-        by risk label, then CISA KEV, then risk score; rows meeting the criteria
-        come first. Use this first for any list of findings.
+        Joins IDs, scanner output, SBOMs or package lists to cve.cat's indexes
+        in a few requests, with no per-ID lookups, so it is safe for long
+        lists. Where a package and version are known, affected_status and
+        cvecat_fixed_in say whether the version is in the ranges a source
+        states. Rows meeting the criteria come first, then by affected status,
+        risk label, CISA KEV and risk score. Use this first for any list.
         """
         return await run(
             tools.check_vulnerabilities(
                 store, ids=ids, text=text, path=path, min_label=min_label, kev=kev, min_rating=min_rating,
-                include_no_signal=include_no_signal, output=output, max_rows=max_rows,
+                include_no_signal=include_no_signal, include_out_of_range=include_out_of_range,
+                strip_suffixes=strip_suffixes, output=output, max_rows=max_rows,
+            )
+        )
+
+    @server.tool(title="Find signalled vulnerabilities by product", annotations=_READ_ONLY)
+    async def find_by_product(
+        product: Annotated[
+            str | None, Field(description="Product or package name, such as sudo, Linux, django or log4j-core.")
+        ] = None,
+        vendor: Annotated[
+            str | None,
+            Field(description="Vendor, to narrow a product name; on its own, lists every signalled record "
+                  "of that vendor."),
+        ] = None,
+        version: Annotated[
+            str | None,
+            Field(description="Version to check, such as 1.8.20p2 or 5.10.230. Leave out to list all records "
+                  "for the product, of any age."),
+        ] = None,
+        purl: Annotated[
+            str | None, Field(description="A package URL instead of product, such as pkg:pypi/django@4.2.1.")
+        ] = None,
+        ecosystem: Annotated[
+            str | None, Field(description="Package ecosystem to narrow name matches (PyPI, npm, Maven, Go, ...).")
+        ] = None,
+        min_label: Annotated[
+            LabelArg, Field(description="Lowest risk label that meets the criteria (default active).")
+        ] = "active",
+        kev: Annotated[bool, Field(description="A CISA KEV listing meets the criteria on its own.")] = True,
+        min_rating: Annotated[
+            RatingArg, Field(description="A cve.cat rating at or above this meets the criteria too.")
+        ] = "none",
+        only_meeting_criteria: Annotated[
+            bool, Field(description="Return only rows that meet the criteria (for example, KEV entries only).")
+        ] = False,
+        include_out_of_range: Annotated[
+            bool,
+            Field(description="Also list records whose stated ranges leave this version out, or that state it "
+                  "unaffected (counted by default)."),
+        ] = False,
+        strip_suffixes: Annotated[
+            bool,
+            Field(description="Off by default. Also match package names with a distro subpackage suffix removed "
+                  "(-server, -clients, -libs, -common, -devel, ...: openssh-server to openssh, openssl-libs to "
+                  "openssl). Such rows are labelled; the subpackage may not ship the affected code."),
+        ] = False,
+        output: Annotated[
+            Literal["json", "csv"], Field(description="csv returns one flat table, for spreadsheets or BI tools.")
+        ] = "json",
+        max_rows: Annotated[int, Field(description="Most rows to return.", ge=1, le=5000)] = 500,
+    ) -> dict[str, Any]:
+        """Which signalled CVEs affect this product, and is this version affected.
+
+        Reads cve.cat's affected-products index (ranges as the CNA or OSV
+        states them, not NVD's) for every record with a cve.cat signal. Each
+        row has the affected status for the version, the fixed version where
+        stated, the ranges, the risk label, CISA KEV date and record link. With
+        no version, lists every signalled record for the product, of any age.
+        Names match exactly (case and punctuation ignored); with no match,
+        returns candidate names to try.
+        """
+        return await run(
+            tools.find_by_product(
+                store, product=product, vendor=vendor, version=version, purl=purl, ecosystem=ecosystem,
+                min_label=min_label, kev=kev, min_rating=min_rating, only_meeting_criteria=only_meeting_criteria,
+                include_out_of_range=include_out_of_range, strip_suffixes=strip_suffixes, output=output,
+                max_rows=max_rows,
             )
         )
 
@@ -123,7 +225,8 @@ def build_server(store: Store | None = None) -> MCPServer:
 
         The reviewed summary when there is one (rating, what to do, workarounds,
         detection, sources), who reports exploitation and since when, risk
-        score and label, EPSS, CVSS, affected products and references. Public
+        score and label, EPSS, CVSS, affected products with version ranges, and
+        references. Public
         exploit code is reported as counts only, never linked. IDs that are in
         neither cve.cat index are looked up sparingly (a few per session).
         """

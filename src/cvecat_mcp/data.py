@@ -9,6 +9,7 @@ from typing import Any, Callable
 from urllib.parse import quote
 
 from . import SITE
+from .affected import AffectedIndex
 from .fetch import Fetched, Fetcher, Guard, NotFound, Unavailable
 
 STALE_HOURS = 48
@@ -121,6 +122,13 @@ class Store:
                     if isinstance(alias, str) and isinstance(row.get("id"), str):
                         aliases.setdefault(alias.upper(), row["id"])
             snap.extra["aliases"] = aliases
+        return snap
+
+    async def affected(self) -> Snapshot:
+        """The affected-products index; `extra["index"]` is its AffectedIndex."""
+        snap = await self._list_file("v1/affected.json", "records", "affected-products index")
+        if "index" not in snap.extra:
+            snap.extra["index"] = AffectedIndex.build(snap.rows)
         return snap
 
     async def changes(self) -> Snapshot:

@@ -34,7 +34,7 @@ async def test_check_ids_defaults_match_the_action(store, site):
     assert r["data"]["signals"]["generated_at"] == "2026-12-18T11:37:00Z"
     assert "CC BY 4.0" in r["attribution"]
     # One request per index file, never one per ID.
-    assert set(site.paths()) == {"/v1/signals.json", "/v1/index.json"}
+    assert set(site.paths()) == {"/v1/signals.json", "/v1/index.json", "/v1/affected.json"}
 
 
 async def test_check_criteria_options(store):

@@ -1,0 +1,12 @@
+{
+  "spdxVersion": "SPDX-2.3",
+  "SPDXID": "SPDXRef-DOCUMENT",
+  "name": "example",
+  "documentDescribes": ["SPDXRef-root"],
+  "packages": [
+    {"SPDXID": "SPDXRef-root", "name": "example-app", "versionInfo": "1.0.0"},
+    {"SPDXID": "SPDXRef-1", "name": "django", "versionInfo": "5.0.9",
+     "externalRefs": [{"referenceCategory": "PACKAGE-MANAGER", "referenceType": "purl", "referenceLocator": "pkg:pypi/django@5.0.9"}]},
+    {"SPDXID": "SPDXRef-2", "name": "examplelib", "versionInfo": "1.0.0"}
+  ]
+}

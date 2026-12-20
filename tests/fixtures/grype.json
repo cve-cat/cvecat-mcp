@@ -1,0 +1,12 @@
+{
+  "matches": [
+    {"vulnerability": {"id": "GHSA-jfh8-c2jp-5v3q", "severity": "Critical", "fix": {"versions": ["2.15.0"], "state": "fixed"}},
+     "relatedVulnerabilities": [{"id": "CVE-2021-44228"}],
+     "artifact": {"name": "log4j-core", "version": "2.14.1", "type": "java-archive",
+                  "purl": "pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1"}},
+    {"vulnerability": {"id": "ALAS-2024-1", "severity": "Low"}, "relatedVulnerabilities": [],
+     "artifact": {"name": "thing", "version": "1"}}
+  ],
+  "source": {"type": "image", "target": {"userInput": "example:latest"}},
+  "descriptor": {"name": "grype", "version": "0.80.0"}
+}

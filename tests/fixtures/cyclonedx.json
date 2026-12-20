@@ -1,0 +1,18 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "metadata": {"component": {"type": "container", "name": "example-image"}},
+  "components": [
+    {"bom-ref": "pkg-django", "type": "library", "name": "Django", "version": "4.2.3", "purl": "pkg:pypi/django@4.2.3"},
+    {"bom-ref": "pkg-log4j", "type": "library", "group": "org.apache.logging.log4j", "name": "log4j-core", "version": "2.14.1",
+     "purl": "pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1"},
+    {"bom-ref": "pkg-example", "type": "library", "name": "examplelib", "version": "1.2.3", "purl": "pkg:npm/examplelib@1.2.3"},
+    {"bom-ref": "pkg-other", "type": "library", "name": "unrelated", "version": "1.0", "purl": "pkg:npm/unrelated@1.0",
+     "components": [{"type": "library", "name": "sudo", "version": "1.9.15p5", "purl": "pkg:deb/debian/sudo@1.9.15p5-1?arch=amd64"}]}
+  ],
+  "vulnerabilities": [
+    {"id": "CVE-2024-0004", "affects": [{"ref": "pkg-django"}]},
+    {"id": "SNYK-JS-FOO-1", "references": [{"id": "GHSA-xgmw-vgg5-rr4v"}], "affects": [{"ref": "pkg-example"}]},
+    {"id": "INTERNAL-1"}
+  ]
+}

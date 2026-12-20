@@ -2,6 +2,37 @@
 
 Versions follow semantic versioning.
 
+## 0.2.0 - products, versions and SBOMs (unreleased)
+
+Built on cve.cat's new affected-products index (`/v1/affected.json`) and the
+structured version ranges in each record.
+
+- New tool `find_by_product`: the vulnerabilities with a cve.cat signal that
+  affect a product, package URL or vendor, and whether a given version is
+  affected, with the fixed version where the source states one. With no
+  version it lists them all, of any age (for example every CISA KEV entry for
+  a vendor).
+- `check_vulnerabilities` reads Grype, Trivy and OSV-Scanner JSON, CycloneDX
+  and SPDX JSON SBOMs, and `rpm -qa`, `dpkg -l` and `dpkg-query -W` lists,
+  and matches packages to cve.cat records by package URL or exact name.
+- Optional `strip_suffixes` (off by default) on `check_vulnerabilities` and
+  `find_by_product`: also matches distro subpackages such as
+  `openssh-server` or `openssl-libs` to the upstream product, labelled in
+  `matched_via`. When off, a `suffix_hint` says how many names it might match.
+- New columns where a package and version are known: `affected_status`,
+  `cvecat_fixed_in`, `fix_note`, `affected_versions`, and `caveat` for distro
+  packages compared with upstream ranges. New on every row: `tldr`,
+  `cvss_vector`, `cwes`, `ssvc_automatable` and `ssvc_technical_impact`.
+- `get_vulnerability` shows affected products with structured ranges.
+- Ranges come from the CVE record's CNA and from OSV, not from NVD. Versions
+  that cannot be compared are reported as unknown, never guessed; a version
+  outside the stated ranges is "not in the affected ranges cve.cat lists",
+  not "not affected".
+- If the affected-products index cannot be read, ID checks still work
+  without the new columns and say so; package matching reports cve.cat as
+  unavailable.
+- New dependency: `packaging` (Python version comparison).
+
 ## 0.1.1 - patch release 2026-12-18
 
 - `check_vulnerabilities` no longer links a cve.cat page for IDs that are in

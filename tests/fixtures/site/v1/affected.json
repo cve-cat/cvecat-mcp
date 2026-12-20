@@ -1,0 +1,361 @@
+{
+ "schema_version": 1,
+ "generated_at": "2026-12-18T11:37:00Z",
+ "records": [
+  {
+   "id": "CVE-2021-44228",
+   "affected": [
+    {
+     "source": "osv:GHSA-jfh8-c2jp-5v3q",
+     "vendor": null,
+     "vendor_slug": null,
+     "product": "org.apache.logging.log4j:log4j-core",
+     "ecosystem": "Maven",
+     "package": "org.apache.logging.log4j:log4j-core",
+     "default_status": "unaffected",
+     "ranges": [
+      {
+       "scheme": "maven",
+       "source_type": "ECOSYSTEM",
+       "introduced": "2.0-beta9",
+       "fixed": "2.15.0"
+      }
+     ],
+     "exact_versions": [],
+     "unaffected": [],
+     "purl": "pkg:maven/org.apache.logging.log4j/log4j-core",
+     "raw": null,
+     "parse_ok": true
+    },
+    {
+     "source": "cvelist",
+     "vendor": "Apache Software Foundation",
+     "vendor_slug": "apache",
+     "product": "Apache Log4j2",
+     "ecosystem": null,
+     "package": null,
+     "default_status": null,
+     "ranges": [
+      {
+       "scheme": "semver",
+       "source_type": "custom",
+       "introduced": "2.0-beta9",
+       "fixed": "2.15.0"
+      }
+     ],
+     "exact_versions": [],
+     "unaffected": [],
+     "purl": null,
+     "raw": null,
+     "parse_ok": true
+    }
+   ],
+   "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H",
+   "cwes": [
+    "CWE-502",
+    "CWE-917"
+   ],
+   "ssvc": {
+    "automatable": "yes",
+    "technical_impact": "total"
+   }
+  },
+  {
+   "id": "CVE-2024-0001",
+   "affected": [
+    {
+     "source": "cvelist",
+     "vendor": "Linux",
+     "product": "Linux",
+     "ecosystem": null,
+     "package": null,
+     "default_status": "unaffected",
+     "ranges": [
+      {
+       "scheme": "semver",
+       "source_type": "semver",
+       "introduced": "4.19.84",
+       "fixed": "4.20"
+      },
+      {
+       "scheme": "semver",
+       "source_type": "semver",
+       "introduced": "5.3.11",
+       "fixed": "5.4"
+      }
+     ],
+     "exact_versions": [],
+     "unaffected": [],
+     "purl": null,
+     "raw": null,
+     "parse_ok": true,
+     "vendor_slug": "linux"
+    },
+    {
+     "source": "cvelist",
+     "vendor": "Linux",
+     "product": "Linux",
+     "ecosystem": null,
+     "package": null,
+     "default_status": "affected",
+     "ranges": [],
+     "exact_versions": [
+      "5.4"
+     ],
+     "unaffected": [
+      {
+       "scheme": "semver",
+       "source_type": "semver",
+       "before": "5.4"
+      },
+      {
+       "scheme": "semver",
+       "source_type": "semver",
+       "from": "5.4.287",
+       "through": "5.4.*"
+      },
+      {
+       "scheme": "semver",
+       "source_type": "semver",
+       "from": "5.10.231",
+       "through": "5.10.*"
+      },
+      {
+       "scheme": "semver",
+       "source_type": "semver",
+       "from": "5.15.174",
+       "through": "5.15.*"
+      },
+      {
+       "scheme": "semver",
+       "source_type": "semver",
+       "from": "6.1.120",
+       "through": "6.1.*"
+      },
+      {
+       "scheme": "semver",
+       "source_type": "semver",
+       "from": "6.6.64",
+       "through": "6.6.*"
+      },
+      {
+       "scheme": "semver",
+       "source_type": "semver",
+       "from": "6.11.11",
+       "through": "6.11.*"
+      },
+      {
+       "scheme": "semver",
+       "source_type": "semver",
+       "from": "6.12.2",
+       "through": "6.12.*"
+      },
+      {
+       "scheme": "generic",
+       "source_type": "original_commit_for_fix",
+       "from": "6.13"
+      }
+     ],
+     "purl": null,
+     "raw": null,
+     "parse_ok": true,
+     "vendor_slug": "linux"
+    }
+   ],
+   "cvss_vector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:H",
+   "cwes": [],
+   "ssvc": {
+    "automatable": "no",
+    "technical_impact": "partial"
+   }
+  },
+  {
+   "id": "CVE-2024-0002",
+   "affected": [
+    {
+     "source": "cvelist",
+     "vendor": "Acme Corp",
+     "vendor_slug": "acme",
+     "product": "Widget Server",
+     "ecosystem": null,
+     "package": null,
+     "default_status": null,
+     "ranges": [],
+     "exact_versions": [
+      "9.16.1",
+      "9.16.2",
+      "12.0(3)T1"
+     ],
+     "unaffected": [],
+     "purl": null,
+     "raw": null,
+     "parse_ok": true
+    },
+    {
+     "source": "cvelist",
+     "vendor": "Acme Corp",
+     "product": "Widget Agent",
+     "ecosystem": null,
+     "package": null,
+     "default_status": null,
+     "ranges": [],
+     "exact_versions": [],
+     "unaffected": [],
+     "purl": null,
+     "raw": [
+      ">= 3.5.0, < 2.0.50727.9192"
+     ],
+     "parse_ok": false,
+     "vendor_slug": "acme"
+    }
+   ],
+   "cvss_vector": null,
+   "cwes": [],
+   "ssvc": null
+  },
+  {
+   "id": "CVE-2024-0003",
+   "affected": [
+    {
+     "source": "cvelist",
+     "vendor": "Sudo project",
+     "product": "Sudo",
+     "ecosystem": null,
+     "package": null,
+     "default_status": "unaffected",
+     "ranges": [
+      {
+       "scheme": "generic",
+       "source_type": "custom",
+       "introduced": "1.9.14",
+       "fixed": "1.9.17p1"
+      }
+     ],
+     "exact_versions": [],
+     "unaffected": [],
+     "purl": null,
+     "raw": null,
+     "parse_ok": true,
+     "vendor_slug": "sudo"
+    }
+   ],
+   "cvss_vector": "CVSS:3.1/AV:L/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H",
+   "cwes": [
+    "CWE-829"
+   ],
+   "ssvc": {
+    "automatable": "no",
+    "technical_impact": "total"
+   }
+  },
+  {
+   "id": "CVE-2024-0004",
+   "affected": [
+    {
+     "source": "osv:GHSA-xxxx",
+     "vendor": null,
+     "vendor_slug": null,
+     "product": "django",
+     "ecosystem": "PyPI",
+     "package": "django",
+     "default_status": "unaffected",
+     "ranges": [
+      {
+       "scheme": "pep440",
+       "source_type": "ECOSYSTEM",
+       "introduced": "4.2",
+       "fixed": "4.2.17"
+      },
+      {
+       "scheme": "pep440",
+       "source_type": "ECOSYSTEM",
+       "introduced": "5.0",
+       "fixed": "5.0.10"
+      }
+     ],
+     "exact_versions": [],
+     "unaffected": [],
+     "purl": "pkg:pypi/django",
+     "raw": null,
+     "parse_ok": true
+    }
+   ],
+   "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+   "cwes": [
+    "CWE-89"
+   ],
+   "ssvc": {
+    "automatable": "yes",
+    "technical_impact": "partial"
+   }
+  },
+  {
+   "id": "CVE-2024-0005",
+   "affected": [
+    {
+     "source": "cvelist",
+     "vendor": "Acme Corp",
+     "vendor_slug": "acme",
+     "product": "Widget Server",
+     "ecosystem": null,
+     "package": null,
+     "default_status": null,
+     "ranges": [],
+     "exact_versions": [],
+     "unaffected": [],
+     "purl": null,
+     "raw": null,
+     "parse_ok": true
+    },
+    {
+     "source": "cvelist",
+     "vendor": "Acme Corp",
+     "vendor_slug": "acme",
+     "product": "n/a",
+     "ecosystem": null,
+     "package": null,
+     "default_status": null,
+     "ranges": [],
+     "exact_versions": [],
+     "unaffected": [],
+     "purl": null,
+     "raw": null,
+     "parse_ok": true
+    }
+   ],
+   "cvss_vector": null,
+   "cwes": [],
+   "ssvc": null
+  },
+  {
+   "id": "GHSA-xgmw-vgg5-rr4v",
+   "affected": [
+    {
+     "source": "osv:GHSA-xgmw-vgg5-rr4v",
+     "vendor": null,
+     "vendor_slug": null,
+     "product": "examplelib",
+     "ecosystem": "npm",
+     "package": "examplelib",
+     "default_status": "unaffected",
+     "ranges": [
+      {
+       "scheme": "npm",
+       "source_type": "SEMVER",
+       "introduced": "0",
+       "fixed": "1.2.3"
+      }
+     ],
+     "exact_versions": [],
+     "unaffected": [],
+     "purl": "pkg:npm/examplelib",
+     "raw": null,
+     "parse_ok": true
+    }
+   ],
+   "cvss_vector": null,
+   "cwes": [],
+   "ssvc": null
+  }
+ ]
+}

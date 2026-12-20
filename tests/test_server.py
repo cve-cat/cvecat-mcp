@@ -13,6 +13,7 @@ TOOLS = {
     "search_summaries",
     "vendor_activity",
     "pulse_metric",
+    "find_by_product",
 }
 
 

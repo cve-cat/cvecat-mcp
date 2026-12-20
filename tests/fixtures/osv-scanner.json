@@ -1,0 +1,11 @@
+{
+  "results": [
+    {"source": {"path": "/src/package-lock.json", "type": "lockfile"},
+     "packages": [
+       {"package": {"name": "examplelib", "version": "1.0.0", "ecosystem": "npm"},
+        "vulnerabilities": [{"id": "GHSA-xgmw-vgg5-rr4v", "aliases": []}]},
+       {"package": {"name": "other", "version": "2.0.0", "ecosystem": "npm"},
+        "vulnerabilities": [{"id": "MAL-2024-1", "aliases": []}]}
+     ]}
+  ]
+}
